@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    name: Static site checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify required files exist
+        run: |
+          test -f index.html
+          test -f style.css
+          test -f app.js
+          test -f server.js
+          test -f package.json
+          test -f render.yaml
+          test -d photos
+
+      - name: Syntax-check JavaScript
+        run: |
+          node --check app.js
+          node --check server.js
+
+      - name: Validate package.json scripts
+        run: |
+          node -e "const p = require('./package.json'); if (!p.scripts || !p.scripts.build || !p.scripts.start) { console.error('package.json must define build and start scripts'); process.exit(1); } console.log('scripts ok:', Object.keys(p.scripts).join(', '));"
+
+      - name: Run declared build script
+        run: npm run build
+
+      - name: Verify photos referenced by index.html exist
+        run: |
+          node -e "
+            const fs = require('fs');
+            const html = fs.readFileSync('index.html', 'utf8');
+            const refs = [...new Set([...html.matchAll(/photos\/[A-Za-z0-9._-]+\.jpg/g)].map(m => m[0]))];
+            if (refs.length === 0) { console.error('no photo references found in index.html'); process.exit(1); }
+            const missing = refs.filter(r => !fs.existsSync(r));
+            if (missing.length) { console.error('missing photos:', missing.join(', ')); process.exit(1); }
+            console.log('photo references ok:', refs.length, 'images');
+          "
+
+      - name: Basic HTML sanity
+        run: |
+          grep -q '</html>' index.html
+          grep -q '<title>' index.html
+          grep -q 'photos/hero-resort.jpg' index.html
+          echo "HTML sanity ok"
