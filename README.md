@@ -212,3 +212,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Small, honest improvements are welcome �
 ## License
 
 MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Roventis Technologies.
+
+## Built By
+
+This website was built by [Roventis Technologies](https://roventis.dpdns.org) — web, mobile, and custom software for modern businesses, based in Mandya, Karnataka, India.
+
